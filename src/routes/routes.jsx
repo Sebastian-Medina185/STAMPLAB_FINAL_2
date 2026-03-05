@@ -28,6 +28,7 @@ import { ProtectedRoute } from "./ProtectedRoute";
 import VentasPendientes from "../pages/VentasPendientes";
 import Compras from "../pages/Compras";
 import Clientes from "../pages/Clientes";
+import MisCompras from "../components/landing/MisCompras";
 
 const AppRoutes = () => {
 
@@ -49,6 +50,7 @@ const AppRoutes = () => {
             <Route path="/recuperarcontraseña" element={<RecuperarContraseña />} />
             <Route path="/restablecercontraseña" element={<RestablecerContraseña />} />
             <Route path="/editarperfil" element={<EditarPerfil />} />
+            <Route path="/miscompras" element={<MisCompras />} />
             <Route path="/miscotizaciones" element={<MisCotizaciones />} />
             <Route path="/formularioCompra" element={<FormularioCompra />} />
 

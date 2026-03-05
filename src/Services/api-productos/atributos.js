@@ -35,16 +35,43 @@ export const getInsumos = async () => {
   }
 };
 
-// Obtener Telas (insumos tipo "Tela")
+// CORREGIDO: Obtener Telas (insumos tipo "Tela")
 export const getTelas = async () => {
   try {
     const res = await axios.get(`${API_URL}/insumos`);
-    const insumos = res.data.datos || res.data;
+    
+    // Extraer array de insumos (maneja diferentes formatos de respuesta)
+    let insumos = res.data.datos || res.data;
+    
+    // Si no es un array, convertirlo
+    if (!Array.isArray(insumos)) {
+      console.warn("getTelas: respuesta no es un array:", insumos);
+      insumos = [];
+    }
 
-    // Filtrar solo los insumos tipo "Tela"
-    const telas = insumos.filter(insumo =>
-      insumo.Tipo && insumo.Tipo.toLowerCase() === 'tela'
-    );
+    console.log("Total insumos recibidos:", insumos.length);
+
+    // FILTRO MEJORADO: Búsqueda case-insensitive y flexible
+    const telas = insumos.filter(insumo => {
+      if (!insumo || !insumo.Tipo) return false;
+      
+      const tipo = insumo.Tipo.toString().toLowerCase().trim();
+      const esTela = tipo === 'tela' || tipo === 'telas';
+      
+      if (esTela) {
+        console.log("Tela encontrada:", insumo.Nombre, "- Tipo:", insumo.Tipo);
+      }
+      
+      return esTela;
+    });
+
+    console.log("Total telas encontradas:", telas.length);
+    
+    if (telas.length === 0) {
+      console.warn("No se encontraron telas. Tipos disponibles:");
+      const tiposUnicos = [...new Set(insumos.map(i => i.Tipo).filter(Boolean))];
+      console.log("Tipos en BD:", tiposUnicos);
+    }
 
     return telas;
   } catch (error) {
@@ -57,11 +84,18 @@ export const getTelas = async () => {
 export const getInsumosNoTelas = async () => {
   try {
     const res = await axios.get(`${API_URL}/insumos`);
-    const insumos = res.data.datos || res.data;
+    let insumos = res.data.datos || res.data;
+    
+    if (!Array.isArray(insumos)) {
+      insumos = [];
+    }
 
-    const noTelas = insumos.filter(insumo =>
-      !insumo.Tipo || insumo.Tipo.toLowerCase() !== 'tela'
-    );
+    const noTelas = insumos.filter(insumo => {
+      if (!insumo || !insumo.Tipo) return true; // Si no tiene tipo, incluirlo
+      
+      const tipo = insumo.Tipo.toString().toLowerCase().trim();
+      return tipo !== 'tela' && tipo !== 'telas';
+    });
 
     return noTelas;
   } catch (error) {

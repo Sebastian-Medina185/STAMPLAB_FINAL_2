@@ -1,22 +1,144 @@
 import React, { useState, useEffect } from "react";
-import { FaPlus, FaTrash, FaExclamationTriangle, FaCheckCircle, FaShoppingCart, FaEdit } from "react-icons/fa";
+import {
+    FaPlus, FaTrash, FaExclamationTriangle, FaCheckCircle, FaShoppingCart,
+    FaEdit, FaMagic, FaInfoCircle, FaSearch, FaArrowLeft, FaTimes, FaCheck,
+    FaBoxOpen, FaTshirt, FaUser
+} from "react-icons/fa";
 import Swal from "sweetalert2";
 import {
-    createCotizacionCompleta,
-    getColores,
-    getTallas,
-    getTelas,
-    getTecnicas,
-    getPartes
+    createCotizacionCompleta, getColores, getTallas, getTelas, getTecnicas, getPartes
 } from "../../Services/api-cotizacion-landing/cotizacion-landing";
 import { getUsuarios } from "../../Services/api-usuarios/usuarios";
 import { getProductos } from "../../Services/api-productos/productos";
 import { getVariantesByProducto } from "../../Services/api-productos/variantes";
 
+/* ── Tokens (mismo sistema que CompraForm) ── */
+const C = {
+    navy: "#1a2540",
+    navyGrad: "linear-gradient(90deg, #1a2540 0%, #2d3f6e 100%)",
+    accent: "#4f8ef7",
+    accentSoft: "#f0f4ff",
+    accentBorder: "#c7d9ff",
+    success: "#16a34a",
+    successSoft: "#f0fdf4",
+    successBorder: "#bbf7d0",
+    warning: "#d97706",
+    warningSoft: "#fffbeb",
+    danger: "#dc2626",
+    dangerSoft: "#fef2f2",
+    purple: "#7c3aed",
+    purpleSoft: "#f5f3ff",
+    purpleBorder: "#ddd6fe",
+    muted: "#64748b",
+    text: "#0f172a",
+    border: "#e2e8f0",
+    bg: "#f8fafc",
+};
+
+const TH = {
+    background: C.navyGrad, color: "#fff", fontSize: 12, fontWeight: 700,
+    padding: "11px 14px", whiteSpace: "nowrap", letterSpacing: "0.04em", textAlign: "left",
+};
+
+const Label = ({ children, required }) => (
+    <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 5, display: "block", fontFamily: "'Outfit',sans-serif" }}>
+        {children}{required && <span style={{ color: C.danger }}> *</span>}
+    </label>
+);
+
+const inputStyle = {
+    width: "100%", border: `1.5px solid ${C.border}`, borderRadius: 9,
+    padding: "8px 12px", fontSize: 13, fontFamily: "'Outfit',sans-serif",
+    color: C.text, outline: "none", transition: "border-color 0.2s", background: "#fff",
+};
+
+const Input = ({ readOnly, style: sx, ...props }) => (
+    <input {...props} readOnly={readOnly}
+        style={{ ...inputStyle, ...(readOnly ? { background: "#f8fafc", color: C.muted, cursor: "default" } : {}), ...sx }}
+        onFocus={e => { if (!readOnly) e.target.style.borderColor = C.accent; }}
+        onBlur={e => { e.target.style.borderColor = C.border; }}
+    />
+);
+
+const Textarea = ({ style: sx, ...props }) => (
+    <textarea {...props}
+        style={{ ...inputStyle, resize: "vertical", minHeight: 72, ...sx }}
+        onFocus={e => e.target.style.borderColor = C.accent}
+        onBlur={e => e.target.style.borderColor = C.border}
+    />
+);
+
+const Select = ({ children, disabled, ...props }) => (
+    <select {...props} disabled={disabled}
+        style={{ ...inputStyle, cursor: disabled ? "not-allowed" : "pointer", appearance: "auto", opacity: disabled ? 0.55 : 1 }}>
+        {children}
+    </select>
+);
+
+const Badge = ({ type, children }) => {
+    const map = {
+        success: { bg: C.successSoft, color: C.success, border: C.successBorder },
+        warning: { bg: C.warningSoft, color: C.warning, border: "#fde68a" },
+        danger: { bg: C.dangerSoft, color: C.danger, border: "#fecaca" },
+        accent: { bg: C.accentSoft, color: C.accent, border: C.accentBorder },
+        navy: { bg: C.navy, color: "#fff", border: C.navy },
+        purple: { bg: C.purpleSoft, color: C.purple, border: C.purpleBorder },
+        muted: { bg: "#f1f5f9", color: C.muted, border: C.border },
+    };
+    const s = map[type] || map.muted;
+    return (
+        <span style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}`, borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, fontFamily: "'Outfit',sans-serif", display: "inline-flex", alignItems: "center", gap: 4 }}>
+            {children}
+        </span>
+    );
+};
+
+const SectionTitle = ({ children, sub }) => (
+    <div style={{ marginBottom: 18 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 4, height: 18, borderRadius: 4, background: C.navy }} />
+            <h5 style={{ margin: 0, fontWeight: 700, fontSize: 14, color: C.navy, textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: "'Outfit',sans-serif" }}>{children}</h5>
+        </div>
+        {sub && <p style={{ margin: "4px 0 0 14px", fontSize: 12, color: C.muted }}>{sub}</p>}
+    </div>
+);
+
+const Card = ({ children, style: sx }) => (
+    <div style={{ background: "#fff", borderRadius: 16, padding: "22px 26px", boxShadow: "0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px #f1f5f9", marginBottom: 20, ...sx }}>
+        {children}
+    </div>
+);
+
+const Btn = ({ variant = "primary", children, style: sx, ...props }) => {
+    const variants = {
+        primary: { background: C.navy, color: "#fff", border: "none" },
+        secondary: { background: "#f1f5f9", color: C.muted, border: "none" },
+        success: { background: C.success, color: "#fff", border: "none" },
+        danger: { background: C.danger, color: "#fff", border: "none" },
+        warning: { background: C.warning, color: "#fff", border: "none" },
+        purple: { background: C.purple, color: "#fff", border: "none" },
+        outline: { background: "transparent", color: C.navy, border: `1.5px solid ${C.navy}` },
+        "outline-danger": { background: "transparent", color: C.danger, border: `1.5px solid ${C.danger}` },
+        "outline-accent": { background: "transparent", color: C.accent, border: `1.5px solid ${C.accent}` },
+    };
+    const v = variants[variant] || variants.primary;
+    return (
+        <button {...props} style={{
+            ...v, borderRadius: 9, padding: "8px 18px", fontSize: 13, fontWeight: 700,
+            cursor: props.disabled ? "not-allowed" : "pointer", fontFamily: "'Outfit',sans-serif",
+            display: "inline-flex", alignItems: "center", gap: 7, transition: "all 0.18s",
+            opacity: props.disabled ? 0.55 : 1, ...sx,
+        }}
+            onMouseEnter={e => { if (!props.disabled) e.currentTarget.style.opacity = "0.88"; }}
+            onMouseLeave={e => { e.currentTarget.style.opacity = props.disabled ? "0.55" : "1"; }}
+        >{children}</button>
+    );
+};
+
+/* ══════════════════════════════════════════════════════════
+   COMPONENTE PRINCIPAL
+══════════════════════════════════════════════════════════ */
 const FormularioCotizacion = ({ onClose, onActualizar }) => {
-    // ==========================================
-    // CATÁLOGOS GENERALES
-    // ==========================================
     const [usuarios, setUsuarios] = useState([]);
     const [productos, setProductos] = useState([]);
     const [colores, setColores] = useState([]);
@@ -25,25 +147,21 @@ const FormularioCotizacion = ({ onClose, onActualizar }) => {
     const [tecnicas, setTecnicas] = useState([]);
     const [partes, setPartes] = useState([]);
 
-    // ==========================================
-    // DATOS DEL CLIENTE (COMÚN A TODA LA COTIZACIÓN)
-    // ==========================================
     const [documentoID, setDocumentoID] = useState("");
+    const [busqCliente, setBusqCliente] = useState("");
+    const [busqProducto, setBusqProducto] = useState("");
 
-    // ==========================================
-    // CARRITO DE PRODUCTOS (ARRAY DE PRODUCTOS)
-    // ==========================================
+    const [modoPersonalizado, setModoPersonalizado] = useState(false);
+    const [productoPersonalizado, setProductoPersonalizado] = useState({ nombre: "", descripcion: "", precioUnitario: 0 });
+
     const [carritoProductos, setCarritoProductos] = useState([]);
+    const [editandoIndex, setEditandoIndex] = useState(null);
 
-    // ==========================================
-    // FORMULARIO DEL PRODUCTO ACTUAL
-    // ==========================================
+    const [productoSeleccionado, setProductoSeleccionado] = useState(null);
     const [variantesDisponibles, setVariantesDisponibles] = useState([]);
     const [coloresDisponibles, setColoresDisponibles] = useState([]);
     const [tallasDisponibles, setTallasDisponibles] = useState([]);
     const [telasDisponibles, setTelasDisponibles] = useState([]);
-
-    const [productoSeleccionado, setProductoSeleccionado] = useState(null);
     const [cantidad, setCantidad] = useState(1);
     const [colorID, setColorID] = useState("");
     const [tallaID, setTallaID] = useState("");
@@ -59,1185 +177,783 @@ const FormularioCotizacion = ({ onClose, onActualizar }) => {
     const [observacionDiseno, setObservacionDiseno] = useState("");
 
     const [cargando, setCargando] = useState(false);
-    const [validacionStock, setValidacionStock] = useState({
-        valido: false,
-        mensaje: "",
-        cargando: false
-    });
+    const [cargandoVariantes, setCargandoVariantes] = useState(false);
+    const [validacionStock, setValidacionStock] = useState({ valido: false, mensaje: "", cargando: false });
+    const [submitting, setSubmitting] = useState(false);
 
-    // ==========================================
-    // ESTADO PARA EDICIÓN
-    // ==========================================
-    const [editandoIndex, setEditandoIndex] = useState(null);
-
-    // ==========================================
-    // CARGAR CATÁLOGOS AL INICIO
-    // ==========================================
-    useEffect(() => {
-        cargarCatalogos();
-    }, []);
+    useEffect(() => { cargarCatalogos(); }, []);
 
     const cargarCatalogos = async () => {
+        setCargando(true);
         try {
-            const [
-                usuariosRes,
-                productosRes,
-                coloresRes,
-                tallasRes,
-                telasRes,
-                tecnicasRes,
-                partesRes
-            ] = await Promise.all([
-                getUsuarios(),
-                getProductos(),
-                getColores(),
-                getTallas(),
-                getTelas(),
-                getTecnicas(),
-                getPartes()
+            const [uR, pR, cR, tR, teR, tecR, parR] = await Promise.all([
+                getUsuarios(), getProductos(), getColores(), getTallas(), getTelas(), getTecnicas(), getPartes()
             ]);
-
-            setUsuarios(usuariosRes?.datos || usuariosRes || []);
-            setProductos(productosRes?.datos || productosRes || []);
-            setColores(coloresRes?.datos || coloresRes || []);
-            setTallas(tallasRes?.datos || tallasRes || []);
-            setTelas(telasRes || []);
-            setTecnicas(tecnicasRes || []);
-            setPartes(partesRes || []);
-        } catch (error) {
-            console.error("Error al cargar catálogos:", error);
-            Swal.fire("Error", "No se pudieron cargar los catálogos", "error");
-        }
+            setUsuarios(uR?.datos || uR || []);
+            setProductos(pR?.datos || pR || []);
+            setColores(cR?.datos || cR || []);
+            setTallas(tR?.datos || tR || []);
+            setTelas(teR || []);
+            setTecnicas(tecR || []);
+            setPartes(parR || []);
+        } catch { Swal.fire("Error", "No se pudieron cargar los catálogos", "error"); }
+        finally { setCargando(false); }
     };
 
-    // ==========================================
-    // SELECCIONAR PRODUCTO Y CARGAR VARIANTES
-    // ==========================================
     const handleSeleccionarProducto = async (productoID) => {
         const producto = productos.find(p => p.ProductoID === parseInt(productoID));
         setProductoSeleccionado(producto);
-
-        // Resetear formulario
-        limpiarFormularioProducto();
-
-        if (producto) {
-            setCargando(true);
-            try {
-                const response = await getVariantesByProducto(producto.ProductoID);
-                const variantes = response.datos || response || [];
-                setVariantesDisponibles(variantes);
-
-                // Inicializar cascada con todos los colores disponibles
-                const coloresUnicos = [...new Set(variantes.map(v => v.ColorID))];
-                setColoresDisponibles(
-                    colores.filter(c => coloresUnicos.includes(c.ColorID))
-                );
-                setTallasDisponibles([]);
-                setTelasDisponibles([]);
-
-                if (variantes.length === 0) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Sin variantes',
-                        text: 'Este producto no tiene variantes en inventario.',
-                        confirmButtonText: 'Entendido'
-                    });
-                }
-            } catch (error) {
-                console.error("Error al cargar variantes:", error);
-                Swal.fire("Error", "No se pudieron cargar las variantes", "error");
-                setVariantesDisponibles([]);
-            } finally {
-                setCargando(false);
-            }
-        }
-    };
-
-    // ==========================================
-    // CASCADA: SELECCIONAR COLOR
-    // ==========================================
-    const handleSeleccionarColor = (nuevoColorID) => {
-        setColorID(nuevoColorID);
-        setTallaID("");
-        setTelaID("");
-
-        if (!nuevoColorID) {
-            setTallasDisponibles([]);
-            setTelasDisponibles([]);
-            return;
-        }
-
-        const variantesConEsteColor = variantesDisponibles.filter(
-            v => v.ColorID === parseInt(nuevoColorID)
-        );
-
-        const tallasUniquePorColor = [...new Set(
-            variantesConEsteColor.map(v => v.TallaID)
-        )];
-
-        setTallasDisponibles(
-            tallas.filter(t => tallasUniquePorColor.includes(t.TallaID))
-        );
-        setTelasDisponibles([]);
-    };
-
-    // ==========================================
-    // CASCADA: SELECCIONAR TALLA
-    // ==========================================
-    const handleSeleccionarTalla = (nuevoTallaID) => {
-        setTallaID(nuevoTallaID);
-        setTelaID("");
-
-        if (!nuevoTallaID || !colorID) {
-            setTelasDisponibles([]);
-            return;
-        }
-
-        const variantesConColorYTalla = variantesDisponibles.filter(
-            v => v.ColorID === parseInt(colorID) &&
-                v.TallaID === parseInt(nuevoTallaID)
-        );
-
-        const telasUniquePorColorYTalla = [...new Set(
-            variantesConColorYTalla.map(v => v.TelaID).filter(Boolean)
-        )];
-
-        setTelasDisponibles(
-            telas.filter(t => telasUniquePorColorYTalla.includes(t.InsumoID))
-        );
-    };
-
-    // ==========================================
-    // VALIDACIÓN DE STOCK EN TIEMPO REAL
-    // ==========================================
-    useEffect(() => {
-        validarStockTiempoReal();
-    }, [colorID, tallaID, telaID, cantidad, traePrenda, variantesDisponibles]);
-
-    const validarStockTiempoReal = () => {
-        if (traePrenda) {
-            setValidacionStock({
-                valido: true,
-                mensaje: "Cliente trae prenda propia",
-                cargando: false
-            });
-            return;
-        }
-
-        if (!productoSeleccionado) {
-            setValidacionStock({
-                valido: false,
-                mensaje: "",
-                cargando: false
-            });
-            return;
-        }
-
-        if (!colorID || !tallaID || !telaID) {
-            setValidacionStock({
-                valido: false,
-                mensaje: "Selecciona color, talla y tipo de tela",
-                cargando: false
-            });
-            return;
-        }
-
-        const varianteEncontrada = variantesDisponibles.find(v =>
-            v.ColorID === parseInt(colorID) &&
-            v.TallaID === parseInt(tallaID) &&
-            v.TelaID === parseInt(telaID) &&
-            v.Estado
-        );
-
-        if (!varianteEncontrada) {
-            setValidacionStock({
-                valido: false,
-                mensaje: "Esta combinación no existe en inventario",
-                cargando: false
-            });
-            return;
-        }
-
-        const stockDisponible = varianteEncontrada.Stock || 0;
-        const cantidadSolicitada = parseInt(cantidad) || 0;
-
-        if (stockDisponible < cantidadSolicitada) {
-            setValidacionStock({
-                valido: false,
-                mensaje: `Stock insuficiente (Disponible: ${stockDisponible})`,
-                cargando: false
-            });
-        } else {
-            setValidacionStock({
-                valido: true,
-                mensaje: `Stock disponible: ${stockDisponible} unidades`,
-                cargando: false
-            });
-        }
-    };
-
-    // ==========================================
-    // CALCULAR PRECIOS DEL PRODUCTO ACTUAL
-    // ==========================================
-    const calcularPrecios = () => {
-        if (!productoSeleccionado) {
-            return {
-                precioBase: 0,
-                precioTalla: 0,
-                precioTela: 0,
-                precioUnitario: 0,
-                subtotal: 0,
-                cantidad: 1
-            };
-        }
-
-        const cantidadNum = parseInt(cantidad) || 1;
-
-        if (traePrenda) {
-            const precioBase = parseFloat(productoSeleccionado.PrecioBase) || 0;
-            return {
-                precioBase,
-                precioTalla: 0,
-                precioTela: 0,
-                precioUnitario: precioBase,
-                subtotal: precioBase * cantidadNum,
-                cantidad: cantidadNum
-            };
-        }
-
-        const precioBase = parseFloat(productoSeleccionado.PrecioBase) || 0;
-        const talla = tallas.find(t => t.TallaID === parseInt(tallaID));
-        const tela = telas.find(t => t.InsumoID === parseInt(telaID));
-
-        const precioTalla = talla ? (parseFloat(talla.Precio) || 0) : 0;
-        const precioTela = tela ? (parseFloat(tela.PrecioTela) || 0) : 0;
-
-        const precioUnitario = precioBase + precioTalla + precioTela;
-        const subtotal = precioUnitario * cantidadNum;
-
-        return {
-            precioBase,
-            precioTalla,
-            precioTela,
-            precioUnitario,
-            subtotal,
-            cantidad: cantidadNum
-        };
-    };
-
-    const precios = calcularPrecios();
-
-    // ==========================================
-    // AGREGAR DISEÑO AL PRODUCTO ACTUAL
-    // ==========================================
-    const handleAgregarDiseno = () => {
-        if (!tecnicaID || !parteID) {
-            Swal.fire("Atención", "Selecciona técnica y parte", "warning");
-            return;
-        }
-
-        const tecnica = tecnicas.find(t => t.TecnicaID === parseInt(tecnicaID));
-        const parte = partes.find(p => p.ParteID === parseInt(parteID));
-
-        setDisenos([...disenos, {
-            id: Date.now(),
-            TecnicaID: parseInt(tecnicaID),
-            TecnicaNombre: tecnica?.Nombre,
-            ParteID: parseInt(parteID),
-            ParteNombre: parte?.Nombre,
-            SubparteDescripcion: subparteDescripcion,
-            Archivo: archivoDiseno,
-            ImagenNombre: archivoDiseno?.name || "Sin archivo",
-            Observaciones: observacionDiseno
-        }]);
-
-        // Limpiar campos de diseño
-        setTecnicaID("");
-        setParteID("");
-        setSubparteDescripcion("");
-        setArchivoDiseno(null);
-        setObservacionDiseno("");
-    };
-
-    const handleEliminarDiseno = (id) => {
-        setDisenos(disenos.filter(d => d.id !== id));
-    };
-
-    // ==========================================
-    // LIMPIAR FORMULARIO DE PRODUCTO
-    // ==========================================
-    const limpiarFormularioProducto = () => {
-        setCantidad(1);
-        setColorID("");
-        setTallaID("");
-        setTelaID("");
-        setTraePrenda(false);
-        setPrendaDescripcion("");
-        setDisenos([]);
-        setValidacionStock({ valido: false, mensaje: "", cargando: false });
-        setTecnicaID("");
-        setParteID("");
-        setSubparteDescripcion("");
-        setArchivoDiseno(null);
-        setObservacionDiseno("");
-        setEditandoIndex(null);
-    };
-
-    // ==========================================
-    // AGREGAR PRODUCTO AL CARRITO
-    // ==========================================
-    const handleAgregarProductoAlCarrito = () => {
-        if (!productoSeleccionado) {
-            Swal.fire("Atención", "Selecciona un producto", "warning");
-            return;
-        }
-
-        if (!traePrenda && !validacionStock.valido) {
-            Swal.fire({
-                icon: "error",
-                title: "Validación de stock",
-                text: validacionStock.mensaje || "No se puede agregar el producto",
-                confirmButtonColor: "#d33"
-            });
-            return;
-        }
-
-        if (traePrenda && !prendaDescripcion.trim()) {
-            Swal.fire("Atención", "Describe la prenda que traerá el cliente", "warning");
-            return;
-        }
-
-        // Crear objeto del producto para el carrito
-        const productoParaCarrito = {
-            id: editandoIndex !== null ? carritoProductos[editandoIndex].id : Date.now(),
-            ProductoID: productoSeleccionado.ProductoID,
-            ProductoNombre: productoSeleccionado.Nombre,
-            ProductoImagen: productoSeleccionado.ImagenProducto,
-            Cantidad: parseInt(cantidad),
-            TraePrenda: traePrenda,
-            PrendaDescripcion: traePrenda ? prendaDescripcion : "",
-
-            // Datos de variante
-            ColorID: !traePrenda ? parseInt(colorID) : null,
-            ColorNombre: !traePrenda ? colores.find(c => c.ColorID === parseInt(colorID))?.Nombre : null,
-            TallaID: !traePrenda ? parseInt(tallaID) : null,
-            TallaNombre: !traePrenda ? tallas.find(t => t.TallaID === parseInt(tallaID))?.Nombre : null,
-            TelaID: !traePrenda ? parseInt(telaID) : null,
-            TelaNombre: !traePrenda ? telas.find(t => t.InsumoID === parseInt(telaID))?.Nombre : null,
-
-            // Precios
-            ...precios,
-
-            // Diseños (OPCIONAL - puede estar vacío)
-            disenos: [...disenos]
-        };
-
-        if (editandoIndex !== null) {
-            // MODO EDICIÓN: Reemplazar producto existente
-            const nuevoCarrito = [...carritoProductos];
-            nuevoCarrito[editandoIndex] = productoParaCarrito;
-            setCarritoProductos(nuevoCarrito);
-
-            Swal.fire({
-                icon: "success",
-                title: "Producto actualizado",
-                toast: true,
-                position: "top-end",
-                showConfirmButton: false,
-                timer: 2000
-            });
-        } else {
-            // MODO AGREGAR: Añadir nuevo producto
-            setCarritoProductos([...carritoProductos, productoParaCarrito]);
-
-            Swal.fire({
-                icon: "success",
-                title: "Producto agregado al carrito",
-                toast: true,
-                position: "top-end",
-                showConfirmButton: false,
-                timer: 2000
-            });
-        }
-
-        // Limpiar formulario y resetear producto
-        setProductoSeleccionado(null);
-        limpiarFormularioProducto();
-        setVariantesDisponibles([]);
-        setColoresDisponibles([]);
-        setTallasDisponibles([]);
-        setTelasDisponibles([]);
-    };
-
-    // ==========================================
-    // EDITAR PRODUCTO DEL CARRITO
-    // ==========================================
-    const handleEditarProductoCarrito = async (index) => {
-        const producto = carritoProductos[index];
-
-        // Cargar el producto en el formulario
-        const productoCompleto = productos.find(p => p.ProductoID === producto.ProductoID);
-        setProductoSeleccionado(productoCompleto);
-
-        // Cargar variantes
-        setCargando(true);
+        limpiarVariantes();
+        if (!producto) return;
+        setCargandoVariantes(true);
         try {
             const response = await getVariantesByProducto(producto.ProductoID);
             const variantes = response.datos || response || [];
             setVariantesDisponibles(variantes);
-
             const coloresUnicos = [...new Set(variantes.map(v => v.ColorID))];
             setColoresDisponibles(colores.filter(c => coloresUnicos.includes(c.ColorID)));
-        } catch (error) {
-            console.error("Error al cargar variantes:", error);
-        } finally {
-            setCargando(false);
+            if (variantes.length === 0) Swal.fire({ icon: 'warning', title: 'Sin variantes', text: 'Este producto no tiene variantes en inventario.', confirmButtonText: 'Entendido' });
+        } catch { Swal.fire("Error", "No se pudieron cargar las variantes", "error"); }
+        finally { setCargandoVariantes(false); }
+    };
+
+    const handleSeleccionarColor = (nuevoColorID) => {
+        setColorID(nuevoColorID); setTallaID(""); setTelaID("");
+        if (!nuevoColorID) { setTallasDisponibles([]); setTelasDisponibles([]); return; }
+        const varConColor = variantesDisponibles.filter(v => v.ColorID === parseInt(nuevoColorID));
+        const tallasUnicas = [...new Set(varConColor.map(v => v.TallaID))];
+        setTallasDisponibles(tallas.filter(t => tallasUnicas.includes(t.TallaID)));
+        setTelasDisponibles([]);
+    };
+
+    const handleSeleccionarTalla = (nuevoTallaID) => {
+        setTallaID(nuevoTallaID); setTelaID("");
+        if (!nuevoTallaID || !colorID) { setTelasDisponibles([]); return; }
+        const varConColorTalla = variantesDisponibles.filter(v => v.ColorID === parseInt(colorID) && v.TallaID === parseInt(nuevoTallaID));
+        const telasUnicas = [...new Set(varConColorTalla.map(v => v.TelaID).filter(Boolean))];
+        setTelasDisponibles(telas.filter(t => telasUnicas.includes(t.InsumoID)));
+    };
+
+    useEffect(() => {
+        if (!modoPersonalizado) validarStockTiempoReal();
+    }, [colorID, tallaID, telaID, cantidad, traePrenda, variantesDisponibles, modoPersonalizado]);
+
+    const validarStockTiempoReal = () => {
+        if (traePrenda) { setValidacionStock({ valido: true, mensaje: "Cliente trae prenda propia", cargando: false }); return; }
+        if (!productoSeleccionado) { setValidacionStock({ valido: false, mensaje: "", cargando: false }); return; }
+        if (!colorID || !tallaID || !telaID) { setValidacionStock({ valido: false, mensaje: "Selecciona color, talla y tipo de tela", cargando: false }); return; }
+        const varianteEncontrada = variantesDisponibles.find(v =>
+            v.ColorID === parseInt(colorID) && v.TallaID === parseInt(tallaID) && v.TelaID === parseInt(telaID) && v.Estado
+        );
+        if (!varianteEncontrada) { setValidacionStock({ valido: false, mensaje: "Esta combinación no existe en inventario", cargando: false }); return; }
+        const stockDisponible = varianteEncontrada.Stock || 0;
+        const cantidadSolicitada = parseInt(cantidad) || 0;
+        if (stockDisponible < cantidadSolicitada) {
+            setValidacionStock({ valido: false, mensaje: `Stock insuficiente (Disponible: ${stockDisponible})`, cargando: false });
+        } else {
+            setValidacionStock({ valido: true, mensaje: `Stock disponible: ${stockDisponible} unidades`, cargando: false });
+        }
+    };
+
+    const calcularPrecios = () => {
+        if (modoPersonalizado) {
+            const cantNum = parseInt(cantidad) || 1;
+            const precioUnit = parseFloat(productoPersonalizado.precioUnitario) || 0;
+            return { precioBase: precioUnit, precioTalla: 0, precioTela: 0, precioUnitario: precioUnit, subtotal: precioUnit * cantNum, cantidad: cantNum };
+        }
+        if (!productoSeleccionado) return { precioBase: 0, precioTalla: 0, precioTela: 0, precioUnitario: 0, subtotal: 0, cantidad: 1 };
+        const cantNum = parseInt(cantidad) || 1;
+        if (traePrenda) {
+            const precioBase = parseFloat(productoSeleccionado.PrecioBase) || 0;
+            return { precioBase, precioTalla: 0, precioTela: 0, precioUnitario: precioBase, subtotal: precioBase * cantNum, cantidad: cantNum };
+        }
+        const precioBase = parseFloat(productoSeleccionado.PrecioBase) || 0;
+        const talla = tallas.find(t => t.TallaID === parseInt(tallaID));
+        const tela = telas.find(t => t.InsumoID === parseInt(telaID));
+        const precioTalla = talla ? (parseFloat(talla.Precio) || 0) : 0;
+        const precioTela = tela ? (parseFloat(tela.PrecioTela) || 0) : 0;
+        const precioUnitario = precioBase + precioTalla + precioTela;
+        return { precioBase, precioTalla, precioTela, precioUnitario, subtotal: precioUnitario * cantNum, cantidad: cantNum };
+    };
+
+    const precios = calcularPrecios();
+
+    const limpiarVariantes = () => {
+        setColorID(""); setTallaID(""); setTelaID("");
+        setVariantesDisponibles([]); setColoresDisponibles([]); setTallasDisponibles([]); setTelasDisponibles([]);
+        setValidacionStock({ valido: false, mensaje: "", cargando: false });
+    };
+
+    const limpiarFormularioProducto = () => {
+        setCantidad(1); setColorID(""); setTallaID(""); setTelaID("");
+        setTraePrenda(false); setPrendaDescripcion(""); setDisenos([]);
+        setValidacionStock({ valido: false, mensaje: "", cargando: false });
+        setTecnicaID(""); setParteID(""); setSubparteDescripcion(""); setArchivoDiseno(null); setObservacionDiseno("");
+        setEditandoIndex(null);
+    };
+
+    const validarDiseno = () => {
+        if (!tecnicaID) { Swal.fire("Atención", "Selecciona una técnica", "warning"); return false; }
+        if (!parteID) { Swal.fire("Atención", "Selecciona una parte de la prenda", "warning"); return false; }
+        if (!archivoDiseno) { Swal.fire("Atención", "Debes subir un archivo de diseño", "warning"); return false; }
+        const tiposPermitidos = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+        if (!tiposPermitidos.includes(archivoDiseno.type)) { Swal.fire("Atención", "El archivo debe ser una imagen válida", "warning"); return false; }
+        if (archivoDiseno.size > 5 * 1024 * 1024) { Swal.fire("Atención", "El archivo no puede pesar más de 5MB", "warning"); return false; }
+        return true;
+    };
+
+    const handleAgregarDiseno = () => {
+        if (!validarDiseno()) return;
+        const tecnica = tecnicas.find(t => t.TecnicaID === parseInt(tecnicaID));
+        const parte = partes.find(p => p.ParteID === parseInt(parteID));
+        setDisenos([...disenos, {
+            id: Date.now(),
+            TecnicaID: parseInt(tecnicaID), TecnicaNombre: tecnica?.Nombre,
+            ParteID: parseInt(parteID), ParteNombre: parte?.Nombre,
+            SubparteDescripcion: subparteDescripcion, Archivo: archivoDiseno,
+            ImagenNombre: archivoDiseno?.name || "Sin archivo", Observaciones: observacionDiseno
+        }]);
+        setTecnicaID(""); setParteID(""); setSubparteDescripcion(""); setArchivoDiseno(null); setObservacionDiseno("");
+    };
+
+    const puedeAgregarProducto = () => {
+        if (modoPersonalizado) return productoPersonalizado.nombre.trim().length > 0 && productoPersonalizado.precioUnitario > 0 && cantidad > 0;
+        if (!productoSeleccionado) return false;
+        if (traePrenda) return prendaDescripcion.trim().length > 0;
+        return validacionStock.valido && colorID && tallaID && telaID && cantidad > 0;
+    };
+
+    const handleAgregarProductoAlCarrito = () => {
+        let productoParaCarrito;
+        if (modoPersonalizado) {
+            if (!productoPersonalizado.nombre.trim()) { Swal.fire("Atención", "Ingresa el nombre del producto", "warning"); return; }
+            if (!productoPersonalizado.precioUnitario || productoPersonalizado.precioUnitario <= 0) { Swal.fire("Atención", "Ingresa un precio válido", "warning"); return; }
+            productoParaCarrito = {
+                id: editandoIndex !== null ? carritoProductos[editandoIndex].id : Date.now(),
+                ProductoID: null, ProductoNombre: productoPersonalizado.nombre,
+                ProductoImagen: null, Cantidad: parseInt(cantidad), TraePrenda: false,
+                PrendaDescripcion: productoPersonalizado.descripcion || "", EsPersonalizado: true,
+                ColorID: null, ColorNombre: null, TallaID: null, TallaNombre: null, TelaID: null, TelaNombre: null,
+                ...precios, disenos: [...disenos]
+            };
+        } else {
+            if (!productoSeleccionado) { Swal.fire("Atención", "Selecciona un producto", "warning"); return; }
+            if (!traePrenda && !validacionStock.valido) { Swal.fire({ icon: "error", title: "Stock", text: validacionStock.mensaje || "No se puede agregar" }); return; }
+            if (traePrenda && !prendaDescripcion.trim()) { Swal.fire("Atención", "Describe la prenda que traerá el cliente", "warning"); return; }
+            productoParaCarrito = {
+                id: editandoIndex !== null ? carritoProductos[editandoIndex].id : Date.now(),
+                ProductoID: productoSeleccionado.ProductoID, ProductoNombre: productoSeleccionado.Nombre,
+                ProductoImagen: productoSeleccionado.ImagenProducto, Cantidad: parseInt(cantidad),
+                TraePrenda: traePrenda, PrendaDescripcion: traePrenda ? prendaDescripcion : "", EsPersonalizado: false,
+                ColorID: !traePrenda ? parseInt(colorID) : null, ColorNombre: !traePrenda ? colores.find(c => c.ColorID === parseInt(colorID))?.Nombre : null,
+                TallaID: !traePrenda ? parseInt(tallaID) : null, TallaNombre: !traePrenda ? tallas.find(t => t.TallaID === parseInt(tallaID))?.Nombre : null,
+                TelaID: !traePrenda ? parseInt(telaID) : null, TelaNombre: !traePrenda ? telas.find(t => t.InsumoID === parseInt(telaID))?.Nombre : null,
+                ...precios, disenos: [...disenos]
+            };
         }
 
-        // Cargar datos del producto
+        if (editandoIndex !== null) {
+            const nuevo = [...carritoProductos];
+            nuevo[editandoIndex] = productoParaCarrito;
+            setCarritoProductos(nuevo);
+        } else {
+            setCarritoProductos([...carritoProductos, productoParaCarrito]);
+        }
+
+        Swal.fire({ icon: "success", title: editandoIndex !== null ? "Producto actualizado" : "Producto agregado al carrito", toast: true, position: "top-end", showConfirmButton: false, timer: 2000 });
+
+        if (modoPersonalizado) setProductoPersonalizado({ nombre: "", descripcion: "", precioUnitario: 0 });
+        else { setProductoSeleccionado(null); limpiarVariantes(); }
+        limpiarFormularioProducto();
+    };
+
+    const handleEditarProductoCarrito = async (index) => {
+        const producto = carritoProductos[index];
+        if (producto.EsPersonalizado) {
+            setModoPersonalizado(true);
+            setProductoPersonalizado({ nombre: producto.ProductoNombre, descripcion: producto.PrendaDescripcion || "", precioUnitario: producto.precioUnitario });
+        } else {
+            setModoPersonalizado(false);
+            const productoCompleto = productos.find(p => p.ProductoID === producto.ProductoID);
+            setProductoSeleccionado(productoCompleto);
+            setCargandoVariantes(true);
+            try {
+                const response = await getVariantesByProducto(producto.ProductoID);
+                const variantes = response.datos || response || [];
+                setVariantesDisponibles(variantes);
+                const coloresUnicos = [...new Set(variantes.map(v => v.ColorID))];
+                setColoresDisponibles(colores.filter(c => coloresUnicos.includes(c.ColorID)));
+            } catch { console.error("Error al cargar variantes"); }
+            finally { setCargandoVariantes(false); }
+            setTraePrenda(producto.TraePrenda);
+            setPrendaDescripcion(producto.PrendaDescripcion || "");
+            if (!producto.TraePrenda) {
+                setColorID(producto.ColorID?.toString() || "");
+                setTallaID(producto.TallaID?.toString() || "");
+                setTelaID(producto.TelaID?.toString() || "");
+            }
+        }
         setCantidad(producto.Cantidad);
-        setTraePrenda(producto.TraePrenda);
-        setPrendaDescripcion(producto.PrendaDescripcion || "");
         setDisenos(producto.disenos || []);
-
-        if (!producto.TraePrenda) {
-            setColorID(producto.ColorID?.toString() || "");
-            setTallaID(producto.TallaID?.toString() || "");
-            setTelaID(producto.TelaID?.toString() || "");
-
-            // Recargar cascadas
-            handleSeleccionarColor(producto.ColorID?.toString() || "");
-            setTimeout(() => {
-                handleSeleccionarTalla(producto.TallaID?.toString() || "");
-            }, 100);
-        }
-
         setEditandoIndex(index);
-
-        // Scroll al formulario
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // ==========================================
-    // ELIMINAR PRODUCTO DEL CARRITO
-    // ==========================================
     const handleEliminarProductoCarrito = (index) => {
+        Swal.fire({ title: "¿Eliminar producto?", text: "Se quitará del carrito", icon: "warning", showCancelButton: true, confirmButtonColor: C.danger, cancelButtonColor: C.navy, confirmButtonText: "Sí, eliminar", cancelButtonText: "Cancelar" })
+            .then(result => {
+                if (result.isConfirmed) setCarritoProductos(carritoProductos.filter((_, i) => i !== index));
+            });
+    };
+
+    const calcularTotalCarrito = () => carritoProductos.reduce((total, p) => total + p.subtotal, 0);
+
+    /* ══════════════════════════════════════════════════════════
+       FIX 1: SweetAlert aparece encima del modal (zIndex 99999 > 9999)
+       FIX 3: onActualizar se llama ANTES de cerrar, para que la lista
+              ya esté actualizada cuando el formulario desaparezca
+    ══════════════════════════════════════════════════════════ */
+    const swalEncima = (opciones) =>
         Swal.fire({
-            title: "¿Eliminar producto?",
-            text: "Se quitará del carrito",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#d33",
-            cancelButtonColor: "#3085d6",
-            confirmButtonText: "Sí, eliminar",
-            cancelButtonText: "Cancelar"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                setCarritoProductos(carritoProductos.filter((_, i) => i !== index));
-
-                Swal.fire({
-                    icon: "success",
-                    title: "Producto eliminado",
-                    toast: true,
-                    position: "top-end",
-                    showConfirmButton: false,
-                    timer: 2000
-                });
-            }
+            ...opciones,
+            didOpen: () => {
+                const container = document.querySelector(".swal2-container");
+                if (container) container.style.zIndex = "99999";
+            },
         });
-    };
 
-    // ==========================================
-    // CALCULAR TOTAL DEL CARRITO
-    // ==========================================
-    const calcularTotalCarrito = () => {
-        return carritoProductos.reduce((total, prod) => total + prod.subtotal, 0);
-    };
-
-    // ==========================================
-    // ENVIAR COTIZACIÓN COMPLETA
-    // ==========================================
     const handleEnviarCotizacion = async () => {
-        if (!documentoID) {
-            Swal.fire("Atención", "Selecciona un cliente", "warning");
-            return;
-        }
+        if (!documentoID) { await swalEncima({ title: "Atención", text: "Selecciona un cliente", icon: "warning" }); return; }
+        if (carritoProductos.length === 0) { await swalEncima({ title: "Atención", text: "Agrega al menos un producto al carrito", icon: "warning" }); return; }
 
-        if (carritoProductos.length === 0) {
-            Swal.fire("Atención", "Agrega al menos un producto al carrito", "warning");
-            return;
-        }
-
-        // Confirmar envío
-        const confirmacion = await Swal.fire({
+        const clienteNombre = usuarios.find(u => u.DocumentoID === parseInt(documentoID))?.Nombre;
+        const confirmacion = await swalEncima({
             title: "¿Crear cotización?",
-            html: `
-            <p><strong>Cliente:</strong> ${usuarios.find(u => u.DocumentoID === parseInt(documentoID))?.Nombre}</p>
-            <p><strong>Productos:</strong> ${carritoProductos.length}</p>
-            <p><strong>Total:</strong> $${calcularTotalCarrito().toLocaleString()}</p>
-        `,
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonColor: "#28a745",
-            cancelButtonColor: "#6c757d",
-            confirmButtonText: "Sí, crear",
-            cancelButtonText: "Revisar"
+            html: `<p><strong>Cliente:</strong> ${clienteNombre}</p><p><strong>Productos:</strong> ${carritoProductos.length}</p><p><strong>Total:</strong> $${calcularTotalCarrito().toLocaleString()}</p>`,
+            icon: "question", showCancelButton: true,
+            confirmButtonColor: C.success, cancelButtonColor: C.muted,
+            confirmButtonText: "Sí, crear", cancelButtonText: "Revisar",
         });
-
         if (!confirmacion.isConfirmed) return;
 
-        // CERRAR EL MODAL INMEDIATAMENTE
-        if (onClose) onClose();
-
-        // Esperar a que el modal se cierre visualmente
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        setCargando(true);
+        setSubmitting(true);
         try {
-            const detalles = carritoProductos.map(prod => ({
-                ProductoID: prod.ProductoID,
-                Cantidad: prod.Cantidad,
-                TraePrenda: prod.TraePrenda,
-                PrendaDescripcion: prod.PrendaDescripcion || "",
-                tallas: !prod.TraePrenda ? [{ TallaID: prod.TallaID, Cantidad: prod.Cantidad, PrecioTalla: prod.precioTalla }] : [],
-                colores: !prod.TraePrenda ? [{ ColorID: prod.ColorID, Cantidad: prod.Cantidad }] : [],
-                insumos: !prod.TraePrenda ? [{ InsumoID: prod.TelaID, CantidadRequerida: prod.Cantidad }] : [],
-                tecnicas: prod.disenos?.length > 0 ? prod.disenos.map(dis => ({
-                    TecnicaID: dis.TecnicaID,
-                    ParteID: dis.ParteID,
-                    ImagenDiseño: dis.ImagenNombre,
-                    Observaciones: `${dis.SubparteDescripcion ? 'Subparte: ' + dis.SubparteDescripcion + ' - ' : ''}${dis.Observaciones}`,
-                    CostoTecnica: 0
-                })) : []
-            }));
+            // ── 1. SUBIR IMÁGENES PRIMERO ──
+            const carritoConImagenes = await Promise.all(
+                carritoProductos.map(async (prod) => {
+                    const disenosConImagen = await Promise.all(
+                        (prod.disenos || []).map(async (dis) => {
+                            if (!dis.Archivo) return { ...dis, ImagenSubida: dis.ImagenNombre };
+                            try {
+                                const formData = new FormData();
+                                formData.append('imagen', dis.Archivo);
+                                const res = await fetch('http://localhost:3000/api/cotizaciones/upload-diseno', {
+                                    method: 'POST',
+                                    body: formData
+                                });
+                                if (!res.ok) throw new Error('Upload falló');
+                                const data = await res.json();
+                                return { ...dis, ImagenSubida: data.filename };
+                            } catch (err) {
+                                console.error('Error subiendo imagen:', err);
+                                return { ...dis, ImagenSubida: dis.ImagenNombre };
+                            }
+                        })
+                    );
+                    return { ...prod, disenos: disenosConImagen };
+                })
+            );
 
-            await createCotizacionCompleta({
-                DocumentoID: parseInt(documentoID),
-                FechaCotizacion: new Date().toISOString(),
-                ValorTotal: calcularTotalCarrito(),
-                EstadoID: 1,
-                detalles
+            // ── 2. CONSTRUIR DETALLES CON NOMBRES REALES ──
+            const detalles = carritoConImagenes.map(prod => {
+                if (prod.EsPersonalizado) {
+                    return {
+                        ProductoID: null, Cantidad: prod.Cantidad, TraePrenda: false,
+                        PrendaDescripcion: `[PERSONALIZADO] ${prod.ProductoNombre}${prod.PrendaDescripcion ? ' - ' + prod.PrendaDescripcion : ''}`,
+                        tallas: [], colores: [], insumos: [],
+                        tecnicas: prod.disenos?.map(dis => ({
+                            TecnicaID: dis.TecnicaID, ParteID: dis.ParteID,
+                            ImagenDiseño: dis.ImagenSubida,
+                            Observaciones: `${dis.SubparteDescripcion ? 'Subparte: ' + dis.SubparteDescripcion + ' - ' : ''}${dis.Observaciones}`,
+                            CostoTecnica: 0
+                        })) || []
+                    };
+                }
+                return {
+                    ProductoID: prod.ProductoID, Cantidad: prod.Cantidad,
+                    TraePrenda: prod.TraePrenda, PrendaDescripcion: prod.PrendaDescripcion || "",
+                    tallas: !prod.TraePrenda && prod.TallaID ? [{ TallaID: prod.TallaID, Cantidad: prod.Cantidad, PrecioTalla: prod.precioTalla }] : [],
+                    colores: !prod.TraePrenda && prod.ColorID ? [{ ColorID: prod.ColorID, Cantidad: prod.Cantidad }] : [],
+                    insumos: !prod.TraePrenda && prod.TelaID ? [{ InsumoID: prod.TelaID, CantidadRequerida: prod.Cantidad }] : [],
+                    tecnicas: prod.disenos?.map(dis => ({
+                        TecnicaID: dis.TecnicaID, ParteID: dis.ParteID,
+                        ImagenDiseño: dis.ImagenSubida,
+                        Observaciones: `${dis.SubparteDescripcion ? 'Subparte: ' + dis.SubparteDescripcion + ' - ' : ''}${dis.Observaciones}`,
+                        CostoTecnica: 0
+                    })) || []
+                };
             });
 
-            await Swal.fire({
-                icon: "success",
-                title: "¡Cotización creada!",
-                timer: 2000,
-                showConfirmButton: false
+            await createCotizacionCompleta({
+                DocumentoID: parseInt(documentoID), FechaCotizacion: new Date().toISOString(),
+                ValorTotal: calcularTotalCarrito(), EstadoID: 1, detalles
             });
 
             if (onActualizar) await onActualizar();
+            if (onClose) onClose();
+            await Swal.fire({ icon: "success", title: "¡Cotización creada!", timer: 2000, showConfirmButton: false });
 
         } catch (error) {
-            console.error("❌ ERROR:", error);
-            await Swal.fire({
-                icon: "error",
-                title: "Error al crear cotización",
+            await swalEncima({
+                icon: "error", title: "Error al crear cotización",
                 text: error.response?.data?.message || error.message,
-                confirmButtonColor: "#d33"
+                confirmButtonColor: C.danger,
             });
-        } finally {
-            setCargando(false);
-        }
+        } finally { setSubmitting(false); }
     };
 
-    // ==========================================
-    // VALIDAR SI SE PUEDE AGREGAR AL CARRITO
-    // ==========================================
-    const puedeAgregarProducto = () => {
-        if (!productoSeleccionado) return false;
+    const clientesFiltrados = usuarios.filter(u =>
+        u.Nombre?.toLowerCase().includes(busqCliente.toLowerCase()) ||
+        u.DocumentoID?.toString().includes(busqCliente)
+    );
+    const prodsFiltrados = productos.filter(p => p.Nombre?.toLowerCase().includes(busqProducto.toLowerCase()));
+    const clienteSeleccionado = usuarios.find(u => u.DocumentoID === parseInt(documentoID));
 
-        // Si trae prenda propia
-        if (traePrenda) {
-            return prendaDescripcion.trim().length > 0;
-        }
-
-        // Si NO trae prenda: validar stock y campos básicos
-        return validacionStock.valido &&
-            colorID &&
-            tallaID &&
-            telaID &&
-            cantidad > 0;
-    };
-
-    // ==========================================
-    // RENDER
-    // ==========================================
     return (
-        <div style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            zIndex: 9999,
-            overflow: "auto",
-            padding: "20px"
-        }}>
-            <div style={{
-                backgroundColor: 'white',
-                borderRadius: '12px',
-                maxWidth: '1400px',
-                margin: '0 auto',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-            }}>
-                {/* HEADER */}
-                <div style={{
-                    background: 'linear-gradient(90deg, #1976d2 60%, #1976d2 100%)',
-                    color: 'white',
-                    padding: '20px 30px',
-                    borderRadius: '12px 12px 0 0',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                }}>
-                    <div>
-                        <h2 style={{ margin: 0, fontSize: '1.5rem' }}>Nueva Cotización Múltiple</h2>
-                        <p style={{ margin: '5px 0 0', fontSize: '0.9rem', opacity: 0.9 }}>
-                            Agrega múltiples productos a la cotización
-                        </p>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        style={{
-                            backgroundColor: 'transparent',
-                            border: '2px solid white',
-                            color: 'white',
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '50%',
-                            cursor: 'pointer',
-                            fontSize: '1.2rem',
-                            fontWeight: 'bold'
-                        }}
-                    >
-                        ×
-                    </button>
-                </div>
+        <>
+            <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+        @keyframes spin   { to{transform:rotate(360deg)} }
+        .det-row:hover { background: ${C.accentSoft} !important; }
+      `}</style>
 
-                <div style={{ padding: '30px' }}>
-                    {/* SELECCIÓN DE CLIENTE */}
-                    <div className="card shadow-sm mb-4">
-                        <div className="card-header bg-dark text-white">
-                            <h6 className="mb-0">
-                                <FaShoppingCart className="me-2" />
-                                Cliente de la Cotización
-                            </h6>
+            <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 9999, overflow: "auto", padding: "20px 16px" }}>
+                <div style={{ background: C.bg, borderRadius: 20, maxWidth: 1300, margin: "0 auto", minHeight: "fit-content", fontFamily: "'Outfit',sans-serif" }}>
+
+                    {/* HEADER */}
+                    <div style={{ background: C.navyGrad, borderRadius: "20px 20px 0 0", padding: "20px 28px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                            <button onClick={onClose} style={{ width: 36, height: 36, borderRadius: 9, border: "1.5px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.1)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.18s" }}
+                                onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.2)"}
+                                onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.1)"}>
+                                <FaArrowLeft size={13} />
+                            </button>
+                            <div>
+                                <h4 style={{ margin: 0, fontWeight: 800, fontSize: 20, color: "#fff", letterSpacing: "-0.02em" }}>Nueva Cotización</h4>
+                                <p style={{ margin: "2px 0 0", color: "rgba(255,255,255,0.65)", fontSize: 12 }}>
+                                    {carritoProductos.length} producto{carritoProductos.length !== 1 ? "s" : ""} · Total:{" "}
+                                    <strong style={{ color: "#fff" }}>${calcularTotalCarrito().toLocaleString("es-CO")}</strong>
+                                </p>
+                            </div>
                         </div>
-                        <div className="card-body">
-                            <select
-                                className="form-select form-select-lg"
-                                value={documentoID}
-                                onChange={(e) => setDocumentoID(e.target.value)}
-                                required
-                            >
-                                <option value="">Seleccionar cliente...</option>
-                                {usuarios.map(u => (
-                                    <option key={u.DocumentoID} value={u.DocumentoID}>
-                                        {u.Nombre} - CC: {u.DocumentoID}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        <Btn variant="outline-danger" onClick={onClose} style={{ borderColor: "rgba(255,255,255,0.4)", color: "#fff" }}><FaTimes size={13} /> Cerrar</Btn>
                     </div>
 
-                    <div className="row">
-                        {/* COLUMNA IZQUIERDA: FORMULARIO DE PRODUCTO */}
-                        <div className="col-lg-8">
-                            <div className="card shadow-sm mb-3">
-                                <div className="card-header bg-primary text-white">
-                                    <h6 className="mb-0">
-                                        {editandoIndex !== null ? (
-                                            <>
-                                                <FaEdit className="me-2" />
-                                                Editando Producto
-                                            </>
-                                        ) : (
-                                            <>
-                                                <FaPlus className="me-2" />
-                                                Agregar Producto
-                                            </>
-                                        )}
-                                    </h6>
-                                </div>
-                                <div className="card-body">
-                                    {/* Selector de producto */}
-                                    <div className="mb-3">
-                                        <label className="form-label fw-medium">Producto *</label>
-                                        <select
-                                            className="form-select"
-                                            value={productoSeleccionado?.ProductoID || ""}
-                                            onChange={(e) => handleSeleccionarProducto(e.target.value)}
-                                            required
-                                        >
-                                            <option value="">Seleccionar producto...</option>
-                                            {productos.map(p => (
-                                                <option key={p.ProductoID} value={p.ProductoID}>
-                                                    {p.Nombre}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
+                    <div style={{ padding: "24px 28px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 24, alignItems: "start" }}>
 
-                                    {/* Vista previa del producto */}
-                                    {productoSeleccionado && (
-                                        <div className="text-center mb-3 p-3 rounded" style={{ backgroundColor: '#f8f9fa' }}>
-                                            <img
-                                                src={productoSeleccionado.ImagenProducto || "https://via.placeholder.com/200"}
-                                                alt={productoSeleccionado.Nombre}
-                                                style={{
-                                                    maxWidth: '200px',
-                                                    maxHeight: '200px',
-                                                    borderRadius: '8px',
-                                                    objectFit: 'contain'
-                                                }}
-                                            />
-                                            <h6 className="mt-2 mb-0">{productoSeleccionado.Nombre}</h6>
+                            {/* COLUMNA IZQUIERDA */}
+                            <div>
+                                {/* 1. CLIENTE */}
+                                <Card>
+                                    <SectionTitle sub="Selecciona el cliente para esta cotización">Datos del Cliente</SectionTitle>
+                                    <Label required>Cliente</Label>
+                                    <Select value={documentoID} onChange={e => setDocumentoID(e.target.value)} required>
+                                        <option value="">Seleccionar cliente...</option>
+                                        {clientesFiltrados.map(u => (
+                                            <option key={u.DocumentoID} value={u.DocumentoID}>{u.Nombre} — CC: {u.DocumentoID}</option>
+                                        ))}
+                                    </Select>
+                                    {clienteSeleccionado && (
+                                        <div style={{ marginTop: 12, background: C.accentSoft, borderRadius: 10, padding: "10px 14px", border: `1px solid ${C.accentBorder}`, display: "flex", alignItems: "center", gap: 10 }}>
+                                            <FaUser style={{ color: C.accent, fontSize: 16 }} />
+                                            <div>
+                                                <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 13 }}>{clienteSeleccionado.Nombre}</p>
+                                                <p style={{ margin: 0, color: C.muted, fontSize: 11 }}>CC: {clienteSeleccionado.DocumentoID} · {clienteSeleccionado.Correo || "Sin correo"}</p>
+                                            </div>
                                         </div>
                                     )}
+                                </Card>
 
-                                    {productoSeleccionado && (
-                                        <>
-                                            {/* Tipo de prenda */}
-                                            <div className="card bg-light mb-3">
-                                                <div className="card-body">
-                                                    <div className="form-check form-switch mb-2">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="form-check-input"
-                                                            id="traePrenda"
-                                                            checked={traePrenda}
-                                                            onChange={(e) => {
-                                                                setTraePrenda(e.target.checked);
-                                                                if (e.target.checked) {
-                                                                    setColorID("");
-                                                                    setTallaID("");
-                                                                    setTelaID("");
-                                                                } else {
-                                                                    setPrendaDescripcion("");
-                                                                }
-                                                            }}
-                                                        />
-                                                        <label className="form-check-label fw-medium" htmlFor="traePrenda">
-                                                            El cliente trae su propia prenda
-                                                        </label>
-                                                    </div>
-                                                    {traePrenda && (
-                                                        <textarea
-                                                            className="form-control"
-                                                            rows="2"
-                                                            value={prendaDescripcion}
-                                                            onChange={(e) => setPrendaDescripcion(e.target.value)}
-                                                            placeholder="Describe la prenda..."
-                                                            required={traePrenda}
-                                                        />
-                                                    )}
+                                {/* 2. MODO PERSONALIZADO */}
+                                <Card style={{ background: modoPersonalizado ? C.purpleSoft : "#fff", border: modoPersonalizado ? `1.5px solid ${C.purpleBorder}` : "none" }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                                        <div style={{ width: 44, height: 24, borderRadius: 12, background: modoPersonalizado ? C.purple : C.border, cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}
+                                            onClick={() => { setModoPersonalizado(!modoPersonalizado); if (modoPersonalizado) setProductoPersonalizado({ nombre: "", descripcion: "", precioUnitario: 0 }); else { setProductoSeleccionado(null); limpiarVariantes(); } }}>
+                                            <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#fff", position: "absolute", top: 3, left: modoPersonalizado ? 23 : 3, transition: "left 0.2s", boxShadow: "0 1px 4px rgba(0,0,0,0.2)" }} />
+                                        </div>
+                                        <div>
+                                            <p style={{ margin: 0, fontWeight: 700, color: modoPersonalizado ? C.purple : C.navy, fontSize: 14, display: "flex", alignItems: "center", gap: 7 }}>
+                                                <FaMagic size={14} /> Producto Personalizado
+                                            </p>
+                                            <p style={{ margin: "2px 0 0", color: C.muted, fontSize: 12 }}>Activa para cotizar productos que no están en el catálogo</p>
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                {/* 3. AGREGAR PRODUCTO */}
+                                <Card>
+                                    <SectionTitle sub={editandoIndex !== null ? "Modifica los datos del producto seleccionado" : modoPersonalizado ? "Describe el producto personalizado" : "Selecciona y configura el producto"}>
+                                        {editandoIndex !== null ? "Editando Producto" : "Agregar Producto"}
+                                    </SectionTitle>
+
+                                    {modoPersonalizado ? (
+                                        <div style={{ background: C.purpleSoft, borderRadius: 14, border: `1.5px solid ${C.purpleBorder}`, padding: "20px 22px", animation: "fadeIn 0.2s ease" }}>
+                                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                                                <Badge type="purple"><FaMagic size={10} /> Personalizado</Badge>
+                                                <span style={{ fontSize: 12, color: C.muted }}>No se validará contra el inventario</span>
+                                            </div>
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
+                                                <div>
+                                                    <Label required>Nombre del Producto</Label>
+                                                    <Input placeholder="Ej: Buso con capucha" value={productoPersonalizado.nombre}
+                                                        onChange={e => setProductoPersonalizado({ ...productoPersonalizado, nombre: e.target.value })} />
+                                                </div>
+                                                <div>
+                                                    <Label required>Precio Unitario</Label>
+                                                    <Input type="number" placeholder="$ 0" min="0" step="100" value={productoPersonalizado.precioUnitario}
+                                                        onChange={e => setProductoPersonalizado({ ...productoPersonalizado, precioUnitario: parseFloat(e.target.value) || 0 })} />
+                                                </div>
+                                                <div>
+                                                    <Label required>Cantidad</Label>
+                                                    <Input type="number" min="1" value={cantidad} onChange={e => setCantidad(e.target.value)} />
+                                                </div>
+                                                <div style={{ gridColumn: "span 3" }}>
+                                                    <Label>Descripción (Opcional)</Label>
+                                                    <Textarea placeholder="Ej: Buso deportivo, talla L, color negro..." value={productoPersonalizado.descripcion}
+                                                        onChange={e => setProductoPersonalizado({ ...productoPersonalizado, descripcion: e.target.value })} style={{ minHeight: 60 }} />
                                                 </div>
                                             </div>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div style={{ marginBottom: 14 }}>
+                                                <Label required>Producto</Label>
+                                                <Select value={productoSeleccionado?.ProductoID || ""} onChange={e => handleSeleccionarProducto(e.target.value)}>
+                                                    <option value="">Seleccionar producto...</option>
+                                                    {prodsFiltrados.map(p => <option key={p.ProductoID} value={p.ProductoID}>{p.Nombre}</option>)}
+                                                </Select>
+                                            </div>
 
-                                            {/* Características en cascada */}
-                                            {!traePrenda && (
-                                                <div className="card mb-3">
-                                                    <div className="card-header bg-light">
-                                                        <h6 className="mb-0">Características del Producto</h6>
-                                                    </div>
-                                                    <div className="card-body">
-                                                        <div className="row g-3">
-                                                            <div className="col-md-4">
-                                                                <label className="form-label">Color *</label>
-                                                                <select
-                                                                    className="form-select"
-                                                                    value={colorID}
-                                                                    onChange={(e) => handleSeleccionarColor(e.target.value)}
-                                                                    required
-                                                                >
-                                                                    <option value="">Seleccionar...</option>
-                                                                    {coloresDisponibles.map(c => (
-                                                                        <option key={c.ColorID} value={c.ColorID}>
-                                                                            {c.Nombre}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                            </div>
-                                                            <div className="col-md-4">
-                                                                <label className="form-label">Talla *</label>
-                                                                <select
-                                                                    className="form-select"
-                                                                    value={tallaID}
-                                                                    onChange={(e) => handleSeleccionarTalla(e.target.value)}
-                                                                    required
-                                                                    disabled={!colorID}
-                                                                >
-                                                                    <option value="">Seleccionar...</option>
-                                                                    {tallasDisponibles.map(t => (
-                                                                        <option key={t.TallaID} value={t.TallaID}>
-                                                                            {t.Nombre} - ${t.Precio?.toLocaleString()}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                                {!colorID && (
-                                                                    <small className="text-muted">
-                                                                        Selecciona un color primero
-                                                                    </small>
-                                                                )}
-                                                            </div>
-                                                            <div className="col-md-4">
-                                                                <label className="form-label">Cantidad *</label>
-                                                                <input
-                                                                    type="number"
-                                                                    className="form-control"
-                                                                    min="1"
-                                                                    value={cantidad}
-                                                                    onChange={(e) => setCantidad(e.target.value)}
-                                                                    required
-                                                                />
-                                                            </div>
-                                                            <div className="col-md-12">
-                                                                <label className="form-label">Tipo de Tela *</label>
-                                                                <select
-                                                                    className="form-select"
-                                                                    value={telaID}
-                                                                    onChange={(e) => setTelaID(e.target.value)}
-                                                                    required
-                                                                    disabled={!tallaID}
-                                                                >
-                                                                    <option value="">Seleccionar...</option>
-                                                                    {telasDisponibles.map(t => (
-                                                                        <option key={t.InsumoID} value={t.InsumoID}>
-                                                                            {t.Nombre} - +${t.PrecioTela?.toLocaleString()}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                                {!tallaID && (
-                                                                    <small className="text-muted">
-                                                                        Selecciona color y talla primero
-                                                                    </small>
-                                                                )}
-                                                            </div>
+                                            {productoSeleccionado && (
+                                                <div style={{ background: C.accentSoft, borderRadius: 12, padding: "14px 16px", border: `1px solid ${C.accentBorder}`, display: "flex", alignItems: "center", gap: 14, marginBottom: 14, animation: "fadeIn 0.2s ease" }}>
+                                                    {productoSeleccionado.ImagenProducto ? (
+                                                        <img src={productoSeleccionado.ImagenProducto} alt={productoSeleccionado.Nombre}
+                                                            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 10, border: `1px solid ${C.border}` }} />
+                                                    ) : (
+                                                        <div style={{ width: 72, height: 72, borderRadius: 10, background: "#fff", border: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                            <FaTshirt style={{ color: C.muted, opacity: 0.4, fontSize: 24 }} />
                                                         </div>
-
-                                                        {/* Validación de stock */}
-                                                        {productoSeleccionado && !traePrenda && (
-                                                            <div className={`alert mt-3 mb-0 ${validacionStock.valido ? 'alert-success' : 'alert-danger'}`}>
-                                                                <div className="d-flex align-items-center gap-2">
-                                                                    {validacionStock.valido ? (
-                                                                        <FaCheckCircle size={18} />
-                                                                    ) : (
-                                                                        <FaExclamationTriangle size={18} />
-                                                                    )}
-                                                                    <small>
-                                                                        {validacionStock.mensaje || "Completa la selección"}
-                                                                    </small>
-                                                                </div>
-                                                            </div>
-                                                        )}
+                                                    )}
+                                                    <div>
+                                                        <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 15 }}>{productoSeleccionado.Nombre}</p>
+                                                        <Badge type="navy">${(parseFloat(productoSeleccionado.PrecioBase) || 0).toLocaleString()} base</Badge>
                                                     </div>
                                                 </div>
                                             )}
 
-                                            {/* Resumen de precios */}
-                                            <div className="card mb-3 border-primary">
-                                                <div className="card-header bg-primary bg-opacity-10">
-                                                    <h6 className="mb-0 text-primary">Precios</h6>
+                                            {cargandoVariantes && (
+                                                <div style={{ textAlign: "center", padding: "20px" }}>
+                                                    <div style={{ width: 28, height: 28, border: `3px solid ${C.border}`, borderTop: `3px solid ${C.accent}`, borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 8px" }} />
+                                                    <p style={{ color: C.muted, fontSize: 12 }}>Cargando variantes...</p>
                                                 </div>
-                                                <div className="card-body">
-                                                    <div className="d-flex justify-content-between mb-2">
-                                                        <span>Precio base:</span>
-                                                        <strong>${precios.precioBase.toLocaleString()}</strong>
+                                            )}
+
+                                            {productoSeleccionado && !cargandoVariantes && (
+                                                <>
+                                                    <div style={{ background: C.accentSoft, borderRadius: 12, padding: "14px 16px", border: `1px solid ${C.accentBorder}`, marginBottom: 14 }}>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                                                            <div style={{ width: 40, height: 22, borderRadius: 11, background: traePrenda ? C.success : C.border, cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}
+                                                                onClick={() => { setTraePrenda(!traePrenda); if (!traePrenda) { setColorID(""); setTallaID(""); setTelaID(""); } else { setPrendaDescripcion(""); } }}>
+                                                                <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#fff", position: "absolute", top: 3, left: traePrenda ? 21 : 3, transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+                                                            </div>
+                                                            <p style={{ margin: 0, fontWeight: 600, color: C.navy, fontSize: 13 }}>El cliente trae su propia prenda</p>
+                                                        </div>
+                                                        {traePrenda && (
+                                                            <div style={{ marginTop: 10 }}>
+                                                                <Label required>Descripción de la prenda</Label>
+                                                                <Textarea placeholder="Describe la prenda..." value={prendaDescripcion} onChange={e => setPrendaDescripcion(e.target.value)} style={{ minHeight: 60 }} />
+                                                            </div>
+                                                        )}
                                                     </div>
+
                                                     {!traePrenda && (
-                                                        <>
-                                                            <div className="d-flex justify-content-between mb-2">
-                                                                <span>+ Precio talla:</span>
-                                                                <strong>${precios.precioTalla.toLocaleString()}</strong>
+                                                        <div style={{ background: C.successSoft, borderRadius: 12, padding: "16px 18px", border: `1.5px solid ${C.successBorder}`, marginBottom: 14 }}>
+                                                            <p style={{ margin: "0 0 12px", fontWeight: 700, color: C.success, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.05em" }}>Características del Producto</p>
+                                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 120px", gap: 12 }}>
+                                                                <div>
+                                                                    <Label required>Color</Label>
+                                                                    <Select value={colorID} onChange={e => handleSeleccionarColor(e.target.value)}>
+                                                                        <option value="">Seleccionar...</option>
+                                                                        {coloresDisponibles.map(c => <option key={c.ColorID} value={c.ColorID}>{c.Nombre}</option>)}
+                                                                    </Select>
+                                                                </div>
+                                                                <div>
+                                                                    <Label required>Talla</Label>
+                                                                    <Select value={tallaID} onChange={e => handleSeleccionarTalla(e.target.value)} disabled={!colorID}>
+                                                                        <option value="">Seleccionar...</option>
+                                                                        {tallasDisponibles.map(t => <option key={t.TallaID} value={t.TallaID}>{t.Nombre} — ${(t.Precio || 0).toLocaleString()}</option>)}
+                                                                    </Select>
+                                                                    {!colorID && <p style={{ margin: "4px 0 0", fontSize: 11, color: C.muted }}>Selecciona color primero</p>}
+                                                                </div>
+                                                                <div>
+                                                                    <Label required>Tipo de Tela</Label>
+                                                                    <Select value={telaID} onChange={e => setTelaID(e.target.value)} disabled={!tallaID}>
+                                                                        <option value="">Seleccionar...</option>
+                                                                        {telasDisponibles.map(t => <option key={t.InsumoID} value={t.InsumoID}>{t.Nombre} +${(t.PrecioTela || 0).toLocaleString()}</option>)}
+                                                                    </Select>
+                                                                    {!tallaID && <p style={{ margin: "4px 0 0", fontSize: 11, color: C.muted }}>Selecciona talla primero</p>}
+                                                                </div>
+                                                                <div>
+                                                                    <Label required>Cant.</Label>
+                                                                    <Input type="number" min="1" value={cantidad} onChange={e => setCantidad(e.target.value)} />
+                                                                </div>
                                                             </div>
-                                                            <div className="d-flex justify-content-between mb-2">
-                                                                <span>+ Precio tela:</span>
-                                                                <strong>${precios.precioTela.toLocaleString()}</strong>
-                                                            </div>
-                                                        </>
-                                                    )}
-                                                    <hr />
-                                                    <div className="d-flex justify-content-between mb-2">
-                                                        <span className="fw-medium">Precio unitario:</span>
-                                                        <strong className="text-primary">
-                                                            ${precios.precioUnitario.toLocaleString()}
-                                                        </strong>
-                                                    </div>
-                                                    <div className="d-flex justify-content-between mb-2">
-                                                        <span>Cantidad:</span>
-                                                        <strong>x {precios.cantidad}</strong>
-                                                    </div>
-                                                    <hr />
-                                                    <div className="d-flex justify-content-between">
-                                                        <span className="fw-bold">Subtotal:</span>
-                                                        <strong className="text-success" style={{ fontSize: '1.2rem' }}>
-                                                            ${precios.subtotal.toLocaleString()}
-                                                        </strong>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Diseños personalizados */}
-                                            <div className="card mb-3">
-                                                <div className="card-body">
-                                                    <h6 className="fw-bold mb-3">
-                                                        Diseños Personalizados (Opcional)
-                                                        <small className="text-muted ms-2" style={{ fontSize: '0.75rem', fontWeight: 'normal' }}>
-                                                            Puedes crear cotizaciones sin diseños
-                                                        </small>
-                                                    </h6>
-
-                                                    <div className="p-3 rounded mb-3" style={{ backgroundColor: '#f8f9fa', border: '2px dashed #dee2e6' }}>
-                                                        <h6 className="mb-3">Nuevo Diseño</h6>
-
-                                                        <div className="row g-3 mb-3">
-                                                            <div className="col-md-6">
-                                                                <label className="form-label fw-medium">Técnica</label>
-                                                                <select className="form-select" value={tecnicaID} onChange={(e) => setTecnicaID(e.target.value)}>
-                                                                    <option value="">Seleccionar...</option>
-                                                                    {tecnicas.map(t => (
-                                                                        <option key={t.TecnicaID} value={t.TecnicaID}>
-                                                                            {t.Nombre}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                            </div>
-
-                                                            <div className="col-md-6">
-                                                                <label className="form-label fw-medium">Parte de la prenda</label>
-                                                                <select className="form-select" value={parteID} onChange={(e) => setParteID(e.target.value)}>
-                                                                    <option value="">Seleccionar...</option>
-                                                                    {partes.map(p => (
-                                                                        <option key={p.ParteID} value={p.ParteID}>
-                                                                            {p.Nombre}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                            </div>
-
-                                                            <div className="col-md-6">
-                                                                <label className="form-label fw-medium">Subparte (opcional)</label>
-                                                                <input type="text" className="form-control" value={subparteDescripcion} onChange={(e) => setSubparteDescripcion(e.target.value)} placeholder="Ej: Superior izquierdo" />
-                                                            </div>
-
-                                                            <div className="col-md-6">
-                                                                <label className="form-label fw-medium">Archivo del diseño</label>
-                                                                <input type="file" className="form-control" accept="image/*" onChange={(e) => setArchivoDiseno(e.target.files[0])} />
-                                                                {archivoDiseno && (
-                                                                    <small className="text-success d-block mt-1">
-                                                                        Archivo cargado: {archivoDiseno.name}
-                                                                    </small>
-                                                                )}
-                                                            </div>
-
-                                                            <div className="col-md-12">
-                                                                <label className="form-label fw-medium">Observaciones</label>
-                                                                <textarea className="form-control" rows="2" value={observacionDiseno} onChange={(e) => setObservacionDiseno(e.target.value)} placeholder="Ej: Logo azul, tamaño 10x10 cm" />
-                                                            </div>
-                                                        </div>
-
-                                                        <button type="button" className="btn btn-success btn-sm" onClick={handleAgregarDiseno}>
-                                                            <FaPlus className="me-1" />
-                                                            Agregar diseño
-                                                        </button>
-                                                    </div>
-
-                                                    {disenos.length > 0 ? (
-                                                        <table className="table table-sm table-striped table-bordered">
-                                                            <thead className="table-light">
-                                                                <tr>
-                                                                    <th>Técnica</th>
-                                                                    <th>Parte</th>
-                                                                    <th>Subparte</th>
-                                                                    <th>Archivo</th>
-                                                                    <th>Acción</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {disenos.map(d => (
-                                                                    <tr key={d.id}>
-                                                                        <td>{d.TecnicaNombre}</td>
-                                                                        <td>{d.ParteNombre}</td>
-                                                                        <td>{d.SubparteDescripcion || "—"}</td>
-                                                                        <td>{d.Archivo ? d.Archivo.name : "Sin archivo"}</td>
-                                                                        <td className="text-center">
-                                                                            <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => handleEliminarDiseno(d.id)}>
-                                                                                <FaTrash />
-                                                                            </button>
-                                                                        </td>
-                                                                    </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
-                                                    ) : (
-                                                        <div className="alert alert-info mb-0">
-                                                            <small>
-                                                                No hay diseños agregados.
-                                                                <strong className="ms-1">Puedes agregar el producto sin diseños.</strong>
-                                                            </small>
+                                                            {productoSeleccionado && !traePrenda && validacionStock.mensaje && (
+                                                                <div style={{ marginTop: 12, padding: "8px 12px", borderRadius: 8, background: validacionStock.valido ? C.successSoft : C.dangerSoft, border: `1px solid ${validacionStock.valido ? C.successBorder : "#fecaca"}`, display: "flex", alignItems: "center", gap: 8 }}>
+                                                                    {validacionStock.valido ? <FaCheckCircle style={{ color: C.success }} size={14} /> : <FaExclamationTriangle style={{ color: C.danger }} size={14} />}
+                                                                    <span style={{ fontSize: 12, color: validacionStock.valido ? C.success : C.danger, fontWeight: 600 }}>{validacionStock.mensaje}</span>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
-                                                </div>
-                                            </div>
 
-                                            {/* Botón agregar al carrito */}
-                                            <div className="d-grid">
-                                                <button
-                                                    type="button"
-                                                    className={`btn ${editandoIndex !== null ? 'btn-warning' : 'btn-primary'} btn-lg`}
-                                                    onClick={handleAgregarProductoAlCarrito}
-                                                    disabled={!puedeAgregarProducto()}
-                                                >
-                                                    {editandoIndex !== null ? (
-                                                        <>
-                                                            <FaEdit className="me-2" />
-                                                            Actualizar Producto
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <FaShoppingCart className="me-2" />
-                                                            Agregar al Carrito
-                                                        </>
+                                                    {traePrenda && (
+                                                        <div style={{ marginBottom: 14 }}>
+                                                            <Label required>Cantidad</Label>
+                                                            <Input type="number" min="1" value={cantidad} onChange={e => setCantidad(e.target.value)} />
+                                                        </div>
                                                     )}
-                                                </button>
-                                            </div>
+                                                </>
+                                            )}
                                         </>
                                     )}
-                                </div>
-                            </div>
-                        </div>
 
-                        {/* COLUMNA DERECHA: CARRITO */}
-                        <div className="col-lg-4">
-                            <div className="sticky-top" style={{ top: '20px' }}>
-                                <div className="card shadow-sm">
-                                    <div className="card-header bg-success text-white">
-                                        <h6 className="mb-0">
-                                            <FaShoppingCart className="me-2" />
-                                            Carrito ({carritoProductos.length})
-                                        </h6>
-                                    </div>
-                                    <div className="card-body" style={{ maxHeight: '600px', overflowY: 'auto' }}>
-                                        {carritoProductos.length === 0 ? (
-                                            <div className="alert alert-info mb-0 text-center">
-                                                <FaShoppingCart size={40} className="mb-2 opacity-50" />
-                                                <p className="mb-0">
-                                                    <small>No hay productos en el carrito</small>
-                                                </p>
+                                    {(modoPersonalizado || productoSeleccionado) && (
+                                        <div style={{ marginTop: 14, background: C.accentSoft, borderRadius: 12, padding: "14px 16px", border: `1px solid ${C.accentBorder}` }}>
+                                            <p style={{ margin: "0 0 8px", fontWeight: 700, color: C.navy, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.05em" }}>Resumen de Precios</p>
+                                            <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+                                                {!modoPersonalizado && !traePrenda && (
+                                                    <>
+                                                        <div style={{ textAlign: "center" }}>
+                                                            <p style={{ margin: 0, fontSize: 11, color: C.muted }}>Base</p>
+                                                            <p style={{ margin: 0, fontWeight: 700, color: C.navy }}>${precios.precioBase.toLocaleString("es-CO")}</p>
+                                                        </div>
+                                                        <div style={{ textAlign: "center" }}>
+                                                            <p style={{ margin: 0, fontSize: 11, color: C.muted }}>+ Talla</p>
+                                                            <p style={{ margin: 0, fontWeight: 700, color: C.accent }}>${precios.precioTalla.toLocaleString("es-CO")}</p>
+                                                        </div>
+                                                        <div style={{ textAlign: "center" }}>
+                                                            <p style={{ margin: 0, fontSize: 11, color: C.muted }}>+ Tela</p>
+                                                            <p style={{ margin: 0, fontWeight: 700, color: C.warning }}>${precios.precioTela.toLocaleString("es-CO")}</p>
+                                                        </div>
+                                                        <div style={{ width: 1, background: C.border }} />
+                                                    </>
+                                                )}
+                                                <div style={{ textAlign: "center" }}>
+                                                    <p style={{ margin: 0, fontSize: 11, color: C.muted }}>Unitario</p>
+                                                    <p style={{ margin: 0, fontWeight: 700, color: C.navy }}>${precios.precioUnitario.toLocaleString("es-CO")}</p>
+                                                </div>
+                                                <div style={{ textAlign: "center" }}>
+                                                    <p style={{ margin: 0, fontSize: 11, color: C.muted }}>Cantidad</p>
+                                                    <p style={{ margin: 0, fontWeight: 700, color: C.navy }}>× {precios.cantidad}</p>
+                                                </div>
+                                                <div style={{ textAlign: "center" }}>
+                                                    <p style={{ margin: 0, fontSize: 11, color: C.muted }}>Subtotal</p>
+                                                    <p style={{ margin: 0, fontWeight: 800, color: C.success, fontSize: 16 }}>${precios.subtotal.toLocaleString("es-CO")}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </Card>
+
+                                {/* 4. DISEÑOS */}
+                                {(modoPersonalizado || productoSeleccionado) && (
+                                    <Card>
+                                        <SectionTitle sub="Agrega diseños/técnicas al producto (opcional)">Diseños Personalizados</SectionTitle>
+
+                                        <div style={{ background: C.accentSoft, borderRadius: 12, padding: "16px 18px", border: `1.5px dashed ${C.accentBorder}`, marginBottom: 16 }}>
+                                            <p style={{ margin: "0 0 12px", fontWeight: 700, color: C.navy, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.05em" }}>Nuevo Diseño</p>
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+                                                <div>
+                                                    <Label>Técnica</Label>
+                                                    <Select value={tecnicaID} onChange={e => setTecnicaID(e.target.value)}>
+                                                        <option value="">Seleccionar...</option>
+                                                        {tecnicas.map(t => <option key={t.TecnicaID} value={t.TecnicaID}>{t.Nombre}</option>)}
+                                                    </Select>
+                                                </div>
+                                                <div>
+                                                    <Label>Parte de la prenda</Label>
+                                                    <Select value={parteID} onChange={e => setParteID(e.target.value)}>
+                                                        <option value="">Seleccionar...</option>
+                                                        {partes.map(p => <option key={p.ParteID} value={p.ParteID}>{p.Nombre}</option>)}
+                                                    </Select>
+                                                </div>
+                                                <div>
+                                                    <Label>Subparte (opcional)</Label>
+                                                    <Input placeholder="Ej: Superior izquierdo" value={subparteDescripcion} onChange={e => setSubparteDescripcion(e.target.value)} />
+                                                </div>
+                                                <div>
+                                                    <Label>Archivo del diseño</Label>
+                                                    <input type="file" accept="image/*" onChange={e => setArchivoDiseno(e.target.files[0])}
+                                                        style={{ ...inputStyle, padding: "6px 10px", cursor: "pointer" }} />
+                                                    {archivoDiseno && <p style={{ margin: "4px 0 0", fontSize: 11, color: C.success }}>✓ {archivoDiseno.name}</p>}
+                                                </div>
+                                                <div style={{ gridColumn: "span 2" }}>
+                                                    <Label>Observaciones</Label>
+                                                    <Textarea placeholder="Ej: Logo azul, tamaño 10x10 cm" value={observacionDiseno} onChange={e => setObservacionDiseno(e.target.value)} style={{ minHeight: 60 }} />
+                                                </div>
+                                            </div>
+                                            <Btn variant="success" type="button" onClick={handleAgregarDiseno} style={{ padding: "7px 16px", fontSize: 12 }}>
+                                                <FaPlus size={11} /> Agregar diseño
+                                            </Btn>
+                                        </div>
+
+                                        {/* FIX 2: Tabla con columna Observaciones */}
+                                        {disenos.length > 0 ? (
+                                            <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${C.border}` }}>
+                                                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                                                    <thead>
+                                                        <tr>
+                                                            {["Técnica", "Parte", "Subparte", "Observaciones", "Archivo", ""].map((h, i) => (
+                                                                <th key={i} style={{ ...TH, fontSize: 11, padding: "9px 12px" }}>{h}</th>
+                                                            ))}
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {disenos.map((d, i) => (
+                                                            <tr key={d.id} style={{ background: i % 2 === 0 ? "#fff" : C.accentSoft }}>
+                                                                <td style={{ padding: "9px 12px", fontWeight: 600, color: C.navy }}>{d.TecnicaNombre}</td>
+                                                                <td style={{ padding: "9px 12px", color: C.muted }}>{d.ParteNombre}</td>
+                                                                <td style={{ padding: "9px 12px", color: C.muted }}>{d.SubparteDescripcion || "—"}</td>
+                                                                {/* FIX 2: columna observaciones */}
+                                                                <td style={{ padding: "9px 12px", color: C.text, maxWidth: 200 }}>
+                                                                    {d.Observaciones
+                                                                        ? <span title={d.Observaciones} style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.Observaciones}</span>
+                                                                        : <span style={{ color: C.muted }}>—</span>
+                                                                    }
+                                                                </td>
+                                                                <td style={{ padding: "9px 12px" }}><Badge type="muted">{d.ImagenNombre}</Badge></td>
+                                                                <td style={{ padding: "8px 12px", textAlign: "center" }}>
+                                                                    <button type="button" onClick={() => setDisenos(disenos.filter(x => x.id !== d.id))}
+                                                                        style={{ width: 28, height: 28, borderRadius: 7, border: `1.5px solid ${C.danger}20`, background: `${C.danger}0d`, color: C.danger, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                                        <FaTrash size={11} />
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         ) : (
-                                            <>
+                                            <div style={{ textAlign: "center", padding: "20px", background: C.accentSoft, borderRadius: 10, border: `1px dashed ${C.border}` }}>
+                                                <p style={{ margin: 0, color: C.muted, fontSize: 12 }}>No hay diseños. Puedes agregar el producto sin diseños.</p>
+                                            </div>
+                                        )}
+
+                                        <div style={{ marginTop: 18, display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                                            {editandoIndex !== null && (
+                                                <Btn variant="secondary" type="button" onClick={() => { setProductoSeleccionado(null); limpiarVariantes(); limpiarFormularioProducto(); }}>
+                                                    Cancelar edición
+                                                </Btn>
+                                            )}
+                                            <Btn variant={editandoIndex !== null ? "warning" : "primary"} type="button" onClick={handleAgregarProductoAlCarrito} disabled={!puedeAgregarProducto()} style={{ padding: "10px 24px" }}>
+                                                <FaShoppingCart size={13} />
+                                                {editandoIndex !== null ? "Actualizar Producto" : "Agregar al Carrito"}
+                                            </Btn>
+                                        </div>
+                                    </Card>
+                                )}
+                            </div>
+
+                            {/* COLUMNA DERECHA: CARRITO */}
+                            <div style={{ position: "sticky", top: 20 }}>
+                                <Card style={{ marginBottom: 0 }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                                        <SectionTitle sub={`${carritoProductos.length} producto${carritoProductos.length !== 1 ? "s" : ""} agregados`}>
+                                            <FaShoppingCart size={13} style={{ marginRight: 6 }} />Carrito
+                                        </SectionTitle>
+                                        {carritoProductos.length > 0 && (
+                                            <div style={{ background: C.accentSoft, borderRadius: 10, padding: "8px 14px", textAlign: "right" }}>
+                                                <p style={{ margin: 0, fontSize: 10, color: C.muted, fontWeight: 700 }}>TOTAL</p>
+                                                <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: C.navy }}>${calcularTotalCarrito().toLocaleString("es-CO")}</p>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {carritoProductos.length === 0 ? (
+                                        <div style={{ textAlign: "center", padding: "36px 20px", background: C.accentSoft, borderRadius: 12, border: `1.5px dashed ${C.accentBorder}` }}>
+                                            <FaShoppingCart size={32} style={{ color: C.muted, opacity: 0.25, marginBottom: 10, display: "block", margin: "0 auto 10px" }} />
+                                            <p style={{ color: C.muted, margin: 0, fontSize: 12 }}>No hay productos en el carrito</p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div style={{ maxHeight: 420, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                                                 {carritoProductos.map((prod, index) => (
-                                                    <div
-                                                        key={prod.id}
-                                                        className="card mb-2"
-                                                        style={{
-                                                            border: editandoIndex === index ? '2px solid #ffc107' : '1px solid #dee2e6'
-                                                        }}
-                                                    >
-                                                        <div className="card-body p-2">
-                                                            <div className="d-flex align-items-start gap-2">
-                                                                <img
-                                                                    src={prod.ProductoImagen || "https://via.placeholder.com/60"}
-                                                                    alt={prod.ProductoNombre}
-                                                                    style={{
-                                                                        width: '60px',
-                                                                        height: '60px',
-                                                                        objectFit: 'contain',
-                                                                        borderRadius: '4px'
-                                                                    }}
-                                                                />
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1" style={{ fontSize: '0.9rem' }}>
-                                                                        {prod.ProductoNombre}
-                                                                    </h6>
-                                                                    {prod.TraePrenda ? (
-                                                                        <small className="text-muted d-block mb-1">
-                                                                            Prenda propia
-                                                                        </small>
-                                                                    ) : (
-                                                                        <small className="text-muted d-block mb-1">
-                                                                            {prod.ColorNombre} | {prod.TallaNombre} | {prod.TelaNombre}
-                                                                        </small>
-                                                                    )}
-                                                                    <small className="text-muted d-block mb-1">
-                                                                        Cantidad: <strong>{prod.Cantidad}</strong>
-                                                                    </small>
-                                                                    {prod.disenos && prod.disenos.length > 0 ? (
-                                                                        <small className="badge bg-warning text-dark">
-                                                                            {prod.disenos.length} diseño(s)
-                                                                        </small>
-                                                                    ) : (
-                                                                        <small className="badge bg-secondary">
-                                                                            Sin diseños
-                                                                        </small>
-                                                                    )}
-                                                                    <div className="mt-2">
-                                                                        <strong className="text-success">
-                                                                            ${prod.subtotal.toLocaleString()}
-                                                                        </strong>
+                                                    <div key={prod.id} style={{ background: editandoIndex === index ? C.warningSoft : "#f8fafc", borderRadius: 12, padding: "12px 14px", border: `1.5px solid ${editandoIndex === index ? "#fde68a" : C.border}`, transition: "all 0.15s" }}>
+                                                        <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                                                            {prod.ProductoImagen ? (
+                                                                <img src={prod.ProductoImagen} alt={prod.ProductoNombre}
+                                                                    style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 8, border: `1px solid ${C.border}`, flexShrink: 0 }} />
+                                                            ) : (
+                                                                <div style={{ width: 48, height: 48, borderRadius: 8, background: prod.EsPersonalizado ? C.purpleSoft : C.accentSoft, border: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                                                                    {prod.EsPersonalizado ? <FaMagic style={{ color: C.purple, opacity: 0.6 }} /> : <FaTshirt style={{ color: C.accent, opacity: 0.5 }} />}
+                                                                </div>
+                                                            )}
+                                                            <div style={{ flex: 1, minWidth: 0 }}>
+                                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+                                                                    <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{prod.ProductoNombre}</p>
+                                                                    <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                                                                        <button onClick={() => handleEditarProductoCarrito(index)}
+                                                                            style={{ width: 26, height: 26, borderRadius: 6, border: `1.5px solid ${C.warning}20`, background: `${C.warning}0d`, color: C.warning, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                                            <FaEdit size={11} />
+                                                                        </button>
+                                                                        <button onClick={() => handleEliminarProductoCarrito(index)}
+                                                                            style={{ width: 26, height: 26, borderRadius: 6, border: `1.5px solid ${C.danger}20`, background: `${C.danger}0d`, color: C.danger, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                                            <FaTrash size={11} />
+                                                                        </button>
                                                                     </div>
                                                                 </div>
-                                                                <div className="d-flex flex-column gap-1">
-                                                                    <button
-                                                                        className="btn btn-outline-warning btn-sm"
-                                                                        onClick={() => handleEditarProductoCarrito(index)}
-                                                                        title="Editar"
-                                                                    >
-                                                                        <FaEdit />
-                                                                    </button>
-                                                                    <button
-                                                                        className="btn btn-outline-danger btn-sm"
-                                                                        onClick={() => handleEliminarProductoCarrito(index)}
-                                                                        title="Eliminar"
-                                                                    >
-                                                                        <FaTrash />
-                                                                    </button>
+                                                                {prod.EsPersonalizado && <Badge type="purple" style={{ fontSize: 10 }}><FaMagic size={9} /> Personalizado</Badge>}
+                                                                {prod.TraePrenda && <p style={{ margin: "2px 0 0", fontSize: 11, color: C.muted }}>Prenda propia</p>}
+                                                                {!prod.TraePrenda && !prod.EsPersonalizado && (
+                                                                    <p style={{ margin: "2px 0 0", fontSize: 11, color: C.muted }}>{prod.ColorNombre} · {prod.TallaNombre} · {prod.TelaNombre}</p>
+                                                                )}
+                                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
+                                                                    <p style={{ margin: 0, fontSize: 11, color: C.muted }}>Cant: <strong>{prod.Cantidad}</strong></p>
+                                                                    <p style={{ margin: 0, fontWeight: 800, color: C.success, fontSize: 13 }}>${prod.subtotal.toLocaleString("es-CO")}</p>
                                                                 </div>
+                                                                {prod.disenos?.length > 0 && (
+                                                                    <Badge type="purple" style={{ marginTop: 4, fontSize: 10 }}>{prod.disenos.length} diseño{prod.disenos.length !== 1 ? "s" : ""}</Badge>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
                                                 ))}
+                                            </div>
 
-                                                <hr />
-
-                                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                                    <span className="fw-bold">TOTAL:</span>
-                                                    <strong className="text-success" style={{ fontSize: '1.5rem' }}>
-                                                        ${calcularTotalCarrito().toLocaleString()}
-                                                    </strong>
-                                                </div>
-
-                                                <div className="d-grid gap-2">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-success btn-lg"
-                                                        onClick={handleEnviarCotizacion}
-                                                        disabled={cargando || !documentoID}
-                                                    >
-                                                        {cargando ? "Enviando..." : "Crear Cotización Completa"}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-secondary"
-                                                        onClick={onClose}
-                                                        disabled={cargando}
-                                                    >
-                                                        Cancelar
-                                                    </button>
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                                <Btn variant="success" type="button" onClick={handleEnviarCotizacion} disabled={submitting || !documentoID} style={{ width: "100%", justifyContent: "center", padding: "11px" }}>
+                                                    {submitting
+                                                        ? <><div style={{ width: 14, height: 14, border: "2px solid rgba(255,255,255,0.3)", borderTop: "2px solid #fff", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} /> Enviando...</>
+                                                        : <><FaCheck size={13} /> Crear Cotización</>}
+                                                </Btn>
+                                                <Btn variant="secondary" type="button" onClick={onClose} style={{ width: "100%", justifyContent: "center" }}>
+                                                    Cancelar
+                                                </Btn>
+                                            </div>
+                                        </>
+                                    )}
+                                </Card>
                             </div>
+
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </>
     );
 };
 
